@@ -1,0 +1,60 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>
+endobj
+4 0 obj
+<< /Length 79 >>
+stream
+BT
+/F1 18 Tf
+70 730 Td
+(Alex Chen) Tj
+0 -40 Td
+/F1 12 Tf
+(Software Engineer Resume — CS Graduate) Tj
+0 -50 Td
+/F1 11 Tf
+(alexchen@example.com | +1-555-012-3456 | Seattle, WA) Tj
+0 -60 Td
+(Full-stack developer seeking backend and AI engineering roles. Seeking AI Engineer, Backend Engineer, ML Engineer.) Tj
+0 -50 Td
+(Objective: AI Engineer.) Tj
+0 -50 Td
+(Skills: Python, TypeScript, JavaScript, React, Node.js, FastAPI, Docker, Kubernetes, PostgreSQL, AWS, PyTorch, LangChain, RAG.) Tj
+0 -50 Td
+(Experience) Tj
+0 -30 Td
+(Full-Stack Engineer at Acme Labs | Jan 2025 - Present) Tj
+0 -20 Td
+(Built REST APIs with FastAPI and TypeScript. Used Python, PostgreSQL, Docker, AWS.) Tj
+0 -40 Td
+(Education) Tj
+0 -30 Td
+(University of Washington, Bachelor of Science in Computer Science, Class of 2025) Tj
+0 -20 Td
+(Expected salary range: $95,000 - $125,000 USD) Tj
+ET
+endstream
+endobj
+5 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+xref
+0 6
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000115 00000 n 
+0000000266 00000 n 
+0000000502 00000 n 
+trailer
+<< /Size 6 /Root 1 0 R >>
+startxref
+631
+%%EOF

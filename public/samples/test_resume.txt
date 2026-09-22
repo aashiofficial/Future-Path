@@ -1,0 +1,38 @@
+Sarah Johnson
+Software Developer | Backend Specialist
+
+email: sarah.johnson@techcorp.com
+phone: +1-555-987-6543
+location: Austin, TX
+
+Summary
+Experienced backend developer with 5 years of expertise in Python, Java, and cloud infrastructure. Passionate about building scalable microservices and data pipelines.
+
+Skills: Python, Java, Go, PostgreSQL, Redis, AWS, Docker, Kubernetes, Kafka, GraphQL
+
+Experience
+
+Senior Backend Developer | TechCorp Inc | Austin, TX | Jan 2022 - Present
+- Designed and implemented microservices architecture serving 2M+ daily requests
+- Led migration from monolith to event-driven architecture using Kafka
+- Reduced API response times by 60% through query optimization and caching
+
+Backend Developer | DataFlow Systems | Dallas, TX | Jun 2019 - Dec 2021
+- Built real-time data pipelines processing 500GB+ daily using Apache Spark
+- Implemented RESTful APIs consumed by 10+ internal teams
+- Mentored 3 junior developers on best practices
+
+Education
+
+M.S. Computer Science | University of Texas at Austin | 2019
+B.S. Computer Science | Texas A&M University | 2017
+
+Projects
+
+DataPipeline Pro - Real-time ETL Framework
+- Open-source ETL tool handling 1M events/second with sub-second latency
+- Built with Python, Apache Kafka, and PostgreSQL
+- 500+ GitHub stars, used by 50+ companies
+
+Target roles: Backend Engineer, Platform Engineer, Infrastructure Engineer
+Salary expectation: $140,000 - $180,000 USD

@@ -1,0 +1,37 @@
+{
+  "name": "future-path",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "test": "node --test src/lib/matchEngine.test.ts src/lib/profileDiff.test.ts src/lib/careerFit.test.ts src/lib/jobIntel.test.ts src/lib/projectGapAnalysis.test.ts src/lib/applicationAnalytics.test.ts src/lib/ai/ai.test.ts src/lib/ai/resumeTailoring.test.ts src/lib/ai/applicationCopilot.test.ts",
+    "lint": "oxlint",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "clsx": "^2.1.1",
+    "lucide-react": "^1.44.0",
+    "react": "^19.2.8",
+    "react-dom": "^19.2.8",
+    "tailwind-merge": "^3.6.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.63.0",
+    "@types/node": "^24.13.3",
+    "@types/pdfjs-dist": "^2.10.377",
+    "@types/react": "^19.2.18",
+    "@types/react-dom": "^19.2.7",
+    "@vitejs/plugin-react": "^6.1.1",
+    "autoprefixer": "^10.5.6",
+    "oxlint": "^1.81.0",
+    "pdfjs-dist": "^6.3.289",
+    "playwright": "^1.63.0",
+    "postcss": "^8.5.28",
+    "tailwindcss": "^3.4.19",
+    "typescript": "~6.0.2",
+    "unzipit": "^2.0.3",
+    "vite": "^8.3.0"
+  }
+}

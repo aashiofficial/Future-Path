@@ -1,0 +1,1 @@
+"""Shared utilities (config, logging, auth helpers in later phases)."""
