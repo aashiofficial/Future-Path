@@ -15,6 +15,8 @@ from routes.health import router as health_router
 from routes.ai import router as ai_router
 from routes.profiles import router as profiles_router
 from routes.auth import router as auth_router
+from routes.applications import router as applications_router
+from routes.analyses import router as analyses_router
 from utils.config import get_settings
 
 # Surface app-level logs (e.g. futurepath.ai diagnostics: latency, sizes —
@@ -56,6 +58,8 @@ app.include_router(health_router, prefix="/api")
 app.include_router(ai_router, prefix="/api")
 app.include_router(profiles_router, prefix="/api")
 app.include_router(auth_router, prefix="/api")
+app.include_router(applications_router, prefix="/api")
+app.include_router(analyses_router, prefix="/api")
 
 
 @app.get("/")

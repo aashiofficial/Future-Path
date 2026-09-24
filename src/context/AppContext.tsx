@@ -11,6 +11,7 @@ import { JobListing, JobCategory, RawJobListing } from '../types/job';
 import { ApplicationItem, ApplicationStage, OutcomeFeedback } from '../types/application';
 import { computeMatch } from '../lib/matchEngine';
 import { useAuth, AuthContext, createBlankProfile } from './AuthContext';
+import { fetchApplications, syncApplications, type ApplicationRow } from '../lib/apiClient';
 
 import { mockProfile } from '../mock/profileData';
 import { mockCareerPaths } from '../mock/careerData';
@@ -573,7 +574,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         browserAgentReady: true,
         browserAgentStatus: 'Form Detected',
       };
-      setApplications((prev) => [newApp, ...prev]);
+      scheduleApplicationsSave((prev) => [newApp, ...prev]);
       showToast(`Tracked "${job.title}" in your pipeline (${stage}).`);
     }
     setPreparedApplications((prev) => [
@@ -623,6 +624,40 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [applications, setApplications] = useState<ApplicationItem[]>(mockApplications);
   // Outcome intelligence: recomputed deterministically whenever the history changes.
   const outcomeReport = useMemo<OutcomeReport>(() => buildOutcomeReport(applications), [applications]);
+
+  /* ---------------------------------------------------------------- */
+  /* Cloud sync for applications (Supabase via backend API)            */
+  /* ---------------------------------------------------------------- */
+  const applicationsLoadedRef = useRef(false);
+  const appSaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // Hydrate applications once after sign-in; cloud wins, mock is the fallback.
+  useEffect(() => {
+    if (!auth?.user || applicationsLoadedRef.current) return;
+    applicationsLoadedRef.current = true;
+    fetchApplications()
+      .then((rows) => {
+        // Cloud truth wins — including an empty list (new user = blank slate).
+        setApplications(rows as unknown as ApplicationItem[]);
+      })
+      .catch(() => {
+        // Offline / not configured: keep local mock data, retry never blocks UI.
+      });
+  }, [auth?.user]);
+
+  // Debounced full-list sync after any applications mutation.
+  const scheduleApplicationsSave = useCallback((updater: (prev: ApplicationItem[]) => ApplicationItem[]) => {
+    setApplications((prev) => {
+      const next = updater(prev);
+      if (auth?.user) {
+        if (appSaveTimerRef.current) clearTimeout(appSaveTimerRef.current);
+        appSaveTimerRef.current = setTimeout(() => {
+          syncApplications(next as unknown as ApplicationRow[]).catch(() => {});
+        }, 1200);
+      }
+      return next;
+    });
+  }, [auth?.user]);
   const [searchQuery, setSearchQuery] = useState('');
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
@@ -854,7 +889,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const updateApplicationStage = (appId: string, stage: ApplicationStage) => {
-    setApplications(prev =>
+    scheduleApplicationsSave(prev =>
       prev.map(a =>
         a.id === appId
           ? {
@@ -897,12 +932,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       applicationMethod: 'direct',
     };
 
-    setApplications(prev => [newApp, ...prev]);
+    scheduleApplicationsSave(prev => [newApp, ...prev]);
     showToast(`Added ${job.company} (${job.title}) to ${stage}`);
   };
 
   const logOutcomeFeedback = (appId: string, feedback: OutcomeFeedback) => {
-    setApplications(prev =>
+    scheduleApplicationsSave(prev =>
       prev.map(a =>
         a.id === appId
           ? { ...a, outcomeFeedback: feedback, lastUpdated: 'Just now' }

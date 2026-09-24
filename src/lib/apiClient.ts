@@ -193,3 +193,62 @@ export async function updateProfile(profile: Partial<ProfileRow>): Promise<Profi
     body: JSON.stringify(profile),
   });
 }
+
+/* ------------------------------------------------------------------ */
+/* Applications + saved analyses persistence                           */
+/* ------------------------------------------------------------------ */
+
+/** ApplicationItem as stored in the cloud (camelCase, mirrors the frontend type). */
+export interface ApplicationRow {
+  id: string;
+  jobId: string;
+  company: string;
+  role: string;
+  location: string;
+  salaryRange?: string | null;
+  stage: string;
+  appliedDate?: string | null;
+  lastUpdated: string;
+  notes: string;
+  atsScoreAtApplication: number;
+  matchScoreAtApplication?: number | null;
+  resumeVersionUsed?: string | null;
+  applicationMethod?: string | null;
+  browserAgentReady: boolean;
+  browserAgentStatus?: string | null;
+  outcomeFeedback?: Record<string, unknown> | null;
+}
+
+export async function fetchApplications(): Promise<ApplicationRow[]> {
+  const data = await apiFetch<{ applications: ApplicationRow[] }>('/applications');
+  return data.applications;
+}
+
+export async function syncApplications(applications: ApplicationRow[]): Promise<void> {
+  await apiFetch('/applications', {
+    method: 'PUT',
+    body: JSON.stringify({ applications }),
+  });
+}
+
+export interface SavedAnalysisRow {
+  id: string;
+  jobId: string;
+  jobTitle: string;
+  company: string;
+  matchScore: number;
+  atsScore: number;
+  result: Record<string, unknown>;
+}
+
+export async function fetchAnalyses(): Promise<SavedAnalysisRow[]> {
+  const data = await apiFetch<{ analyses: SavedAnalysisRow[] }>('/analyses');
+  return data.analyses;
+}
+
+export async function syncAnalyses(analyses: SavedAnalysisRow[]): Promise<void> {
+  await apiFetch('/analyses', {
+    method: 'PUT',
+    body: JSON.stringify({ analyses }),
+  });
+}

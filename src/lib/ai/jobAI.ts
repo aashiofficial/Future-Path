@@ -18,7 +18,16 @@ export interface JobAIEnrichmentResult {
   errors: string[];
 }
 
+/** Session-scoped memo of successful enrichments, keyed by raw job text. */
+const jobInsightMemo = new Map<string, JobAIEnrichmentResult>();
+
 export async function enrichJobWithAI(rawJobText: string, parsed: Job): Promise<JobAIEnrichmentResult> {
+  // Client-side memo: re-analyzing the same job text is instant (the backend
+  // also caches provider calls for 30 min; this avoids the round-trip too).
+  const memoKey = `${SCHEMA_IDS.jobInsight}:${rawJobText}`;
+  const memoHit = jobInsightMemo.get(memoKey);
+  if (memoHit) return memoHit;
+
   const response = await runStructuredPrompt({
     spec: {
       schemaId: SCHEMA_IDS.jobInsight,
@@ -43,5 +52,7 @@ export async function enrichJobWithAI(rawJobText: string, parsed: Job): Promise<
   if (!response.ok || !response.data) {
     return { ok: false, errors: response.errors };
   }
-  return { ok: true, insight: response.data as JobAIInsight, errors: response.errors };
+  const result: JobAIEnrichmentResult = { ok: true, insight: response.data as JobAIInsight, errors: response.errors };
+  jobInsightMemo.set(memoKey, result);
+  return result;
 }

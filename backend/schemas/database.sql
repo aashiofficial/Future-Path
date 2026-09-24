@@ -103,3 +103,85 @@ CREATE TRIGGER update_profiles_updated_at
 -- Index for fast lookups
 -- ============================================================
 CREATE INDEX IF NOT EXISTS idx_profiles_user_id ON profiles(user_id);
+
+-- ============================================================
+-- Applications — the candidate's tracked job pipeline
+-- ============================================================
+CREATE TABLE IF NOT EXISTS applications (
+  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  user_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+  client_id TEXT NOT NULL,               -- the frontend's ApplicationItem.id
+  job_id TEXT NOT NULL DEFAULT '',
+  company TEXT NOT NULL DEFAULT '',
+  role TEXT NOT NULL DEFAULT '',
+  location TEXT NOT NULL DEFAULT '',
+  salary_range TEXT,
+  stage TEXT NOT NULL DEFAULT 'SAVED',   -- SAVED|APPLIED|INTERVIEWING|OFFER|REJECTED
+  applied_date TEXT,
+  last_updated TEXT NOT NULL DEFAULT '',
+  notes TEXT NOT NULL DEFAULT '',
+  ats_score_at_application INTEGER NOT NULL DEFAULT 0,
+  match_score_at_application INTEGER,
+  resume_version_used TEXT,
+  application_method TEXT,
+  browser_agent_ready BOOLEAN NOT NULL DEFAULT FALSE,
+  browser_agent_status TEXT,
+  outcome_feedback JSONB,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  UNIQUE(user_id, client_id)
+);
+
+ALTER TABLE applications ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY "Users can read own applications" ON applications
+  FOR SELECT USING (auth.uid() = user_id);
+CREATE POLICY "Users can insert own applications" ON applications
+  FOR INSERT WITH CHECK (auth.uid() = user_id);
+CREATE POLICY "Users can update own applications" ON applications
+  FOR UPDATE USING (auth.uid() = user_id);
+CREATE POLICY "Users can delete own applications" ON applications
+  FOR DELETE USING (auth.uid() = user_id);
+
+CREATE INDEX IF NOT EXISTS idx_applications_user_id ON applications(user_id);
+
+CREATE TRIGGER update_applications_updated_at
+  BEFORE UPDATE ON applications
+  FOR EACH ROW
+  EXECUTE FUNCTION update_updated_at_column();
+
+-- ============================================================
+-- Saved job analyses — persisted analysis results (refresh-safe)
+-- ============================================================
+CREATE TABLE IF NOT EXISTS job_analyses (
+  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  user_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+  client_id TEXT NOT NULL,               -- the frontend's JobAnalysisResult id
+  job_id TEXT NOT NULL DEFAULT '',
+  job_title TEXT NOT NULL DEFAULT '',
+  company TEXT NOT NULL DEFAULT '',
+  match_score INTEGER NOT NULL DEFAULT 0,
+  ats_score INTEGER NOT NULL DEFAULT 0,
+  result JSONB NOT NULL DEFAULT '{}',    -- full JobAnalysisResult + AI insight
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  UNIQUE(user_id, client_id)
+);
+
+ALTER TABLE job_analyses ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY "Users can read own job analyses" ON job_analyses
+  FOR SELECT USING (auth.uid() = user_id);
+CREATE POLICY "Users can insert own job analyses" ON job_analyses
+  FOR INSERT WITH CHECK (auth.uid() = user_id);
+CREATE POLICY "Users can update own job analyses" ON job_analyses
+  FOR UPDATE USING (auth.uid() = user_id);
+CREATE POLICY "Users can delete own job analyses" ON job_analyses
+  FOR DELETE USING (auth.uid() = user_id);
+
+CREATE INDEX IF NOT EXISTS idx_job_analyses_user_id ON job_analyses(user_id);
+
+CREATE TRIGGER update_job_analyses_updated_at
+  BEFORE UPDATE ON job_analyses
+  FOR EACH ROW
+  EXECUTE FUNCTION update_updated_at_column();

@@ -41,6 +41,58 @@ MAX_PAYLOAD_CHARS = 120_000     # serialized userPayload ceiling (~30k tokens)
 PROVIDER_TIMEOUT_S = 60.0       # per-request timeout
 
 
+# --- Response cache -------------------------------------------------------
+# Enrichment calls are near-deterministic (temperature <= 0.3), so identical
+# (schema, prompts) pairs are served from a small in-process LRU for 30 min.
+# Keyed by SHA-256 of the full request; never cached across provider/model
+# changes. Cache lives in-process only — no PII is persisted to disk.
+CACHE_TTL_S = 30 * 60
+CACHE_MAX_ENTRIES = 128
+_response_cache: dict[str, tuple[float, dict[str, Any]]] = {}
+
+
+def _cache_key(schema_id: str, system: str, user_payload: dict[str, Any], model: Optional[str], max_tokens: int) -> str:
+    import hashlib
+    settings = _settings()
+    raw = json.dumps(
+        {
+            "provider": settings.ai_provider,
+            "model": model or settings.ai_model,
+            "schema": schema_id,
+            "system": system,
+            "payload": user_payload,
+            "max_tokens": max_tokens,
+        },
+        sort_keys=True,
+    )
+    return hashlib.sha256(raw.encode("utf-8")).hexdigest()
+
+
+def cache_get(key: str) -> Optional[dict[str, Any]]:
+    entry = _response_cache.get(key)
+    if not entry:
+        return None
+    ts, data = entry
+    if time.monotonic() - ts > CACHE_TTL_S:
+        _response_cache.pop(key, None)
+        return None
+    # LRU touch
+    _response_cache[key] = entry
+    return data
+
+
+def cache_put(key: str, data: dict[str, Any]) -> None:
+    if len(_response_cache) >= CACHE_MAX_ENTRIES:
+        # Evict the oldest entry.
+        oldest = min(_response_cache.items(), key=lambda kv: kv[1][0])[0]
+        _response_cache.pop(oldest, None)
+    _response_cache[key] = (time.monotonic(), data)
+
+
+def clear_cache() -> None:
+    _response_cache.clear()
+
+
 class AIProviderError(Exception):
     """Raised when the provider call fails or is misconfigured.
 
@@ -184,6 +236,14 @@ def run_completion(
     _validate_request_size(system, user_payload, max_tokens)
 
     settings = _settings()
+
+    # Serve identical enrichment requests from the cache (30 min TTL).
+    key = _cache_key(schema_id, system, user_payload, model, max_tokens)
+    cached = cache_get(key)
+    if cached is not None:
+        logger.info("AI completion served from cache: schema=%s", schema_id)
+        return cached
+
     started = time.monotonic()
 
     if settings.ai_provider == "mock":
@@ -252,4 +312,5 @@ def run_completion(
         latency_ms,
         len(system) + len(json.dumps(user_payload)),
     )
+    cache_put(key, data)
     return data
