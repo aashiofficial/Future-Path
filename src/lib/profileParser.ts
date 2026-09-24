@@ -153,10 +153,22 @@ function extractName(lines: string[], fallback: string): { found: boolean; value
 
 function looksLikeName(text: string): boolean {
   if (text.length < 2) return false;
+  // Reject anything with separator/section markers — headlines like
+  // "AI Builder & Founder | Generative AI" must never become the name.
+  if (/[|&/@+#]|:{2,}/.test(text)) return false;
+  // Reject headline/label vocabulary commonly misread as names.
+  const headlineWords =
+    /\b(builder|founder|engineer|developer|designer|marketer|manager|consultant|analyst|specialist|strategist|freelancer|student|enthusiast|expert|guru|leader|coach|creator|innovator|visionary|resume|curriculum|vitae|profile|portfolio)\b/i;
+  if (headlineWords.test(text)) return false;
   const cleaned = text.replace(/[^A-Za-z\-\'\s]/g, "").trim();
   if (cleaned.length < 2) return false;
   const parts = cleaned.split(/\s+/);
-  return parts.length >= 2 && parts.every((p) => p.length >= 2);
+  // 2–4 words, each alphabetic (handles "Mary-Jane O'Brien").
+  return (
+    parts.length >= 2 &&
+    parts.length <= 4 &&
+    parts.every((p) => p.length >= 2 && /^[A-Za-z\-\']+$/.test(p))
+  );
 }
 
 function extractEmail(text: string): string | null {
@@ -244,10 +256,19 @@ function extractSkills(text: string): string[] {
   const lines = splitIntoLines(text);
   const candidates: string[] = [];
 
-  for (const line of lines) {
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
     if (isSkillsListLine(line)) {
       const items = parseCommaList(line);
       candidates.push(...items);
+    } else if (isBareSkillsHeader(line)) {
+      // Header on its own line ("SKILLS") — the next line(s) hold the list.
+      for (let j = i + 1; j < Math.min(i + 4, lines.length); j++) {
+        const next = lines[j];
+        if (isBareSkillsHeader(next) || looksLikeSectionHeader(next)) break;
+        candidates.push(...parseCommaList(next));
+        if (parseCommaList(next).length > 0) break;
+      }
     }
   }
 
@@ -263,6 +284,24 @@ function isSkillsListLine(line: string): boolean {
   const keyword = /(skills|technologies|tech stack|stack|expertise|tools|proficiencies)/i;
   const hasColonList = /:/;
   return keyword.test(lower) && hasColonList.test(line) && line.length < 200;
+}
+
+/** A line that is only a skills section header, e.g. "SKILLS" or "Technical Skills". */
+function isBareSkillsHeader(line: string): boolean {
+  const cleaned = line.replace(/[#\-*•\s:]/g, "").trim();
+  if (cleaned.length === 0 || cleaned.length > 40) return false;
+  return /^(technical\s+)?(skills|technologies|tech\s+stack|expertise|proficiencies|tools\s*(&\s*technologies)?)$/i.test(
+    cleaned
+  );
+}
+
+function looksLikeSectionHeader(line: string): boolean {
+  const cleaned = line.replace(/[#\-*•\s:]/g, "").trim();
+  return (
+    /^(experience|work\s+experience|education|projects|certifications|summary|objective|profile|contact|achievements|awards|publications|languages|interests|volunteer)$/i.test(
+      cleaned
+    )
+  );
 }
 
 function parseCommaList(line: string): string[] {
@@ -335,6 +374,15 @@ function inferSkillCategory(name: string): CandidateProfile["skills"][number]["c
     return "database";
   if (/docker|kubernetes|aws|azure|gcp|terraform|ci\/cd|jenkins|github actions|gitlab|linux|devops|sre|shell|bash|helm|ec2|lambda|cloudformation|argocd|circleci|monitoring|prometheus|grafana|jenkins|ansible|packer/.test(lower))
     return "devops";
+  // Marketing
+  if (/seo|sem|ppc|google ads|adwords|content market|social media|email market|mailchimp|klaviyo|copywrit|brand|campaign|analytics|ga4|funnel|hubspot|market research|growth/.test(lower))
+    return "marketing";
+  // Design
+  if (/figma|sketch|adobe|photoshop|illustrator|indesign|ux|ui design|user experience|wireframe|prototype|graphic design|visual design|motion|typography|canva|after effects|premiere|design system/.test(lower))
+    return "design";
+  // Business / Operations
+  if (/product management|product owner|roadmap|project management|agile|scrum|business analysis|business development|stakeholder|financial|budget|forecast|sales|negotiation|customer success|account management|operations|supply chain|logistics|hr|recruit|talent|operations research|strategy/.test(lower))
+    return "business";
   return "tools";
 }
 

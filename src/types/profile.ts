@@ -1,6 +1,6 @@
 export interface CandidateSkill {
   name: string;
-  category: 'frontend' | 'backend' | 'ai_ml' | 'database' | 'devops' | 'tools';
+  category: 'frontend' | 'backend' | 'ai_ml' | 'database' | 'devops' | 'marketing' | 'business' | 'design' | 'tools';
   proficiency: 'familiar' | 'proficient' | 'expert';
   verified: boolean;
   yearsExperience: number;

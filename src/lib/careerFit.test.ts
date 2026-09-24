@@ -125,23 +125,36 @@ test('profileSkillSet collects skills from skills, experience tech, projects, an
 
 /* --------------------------- career framework ------------------------- */
 
-test('career catalog has exactly the six specified careers with valid structure', () => {
-  assert.equal(CAREER_CATALOG.length, 6);
+test('career catalog covers tech and non-tech tracks with valid structure', () => {
+  assert.equal(CAREER_CATALOG.length, 12);
   const names = CAREER_CATALOG.map((c) => c.name).sort();
   assert.deepEqual(names, [
     'AI Engineer',
+    'Brand & Content Strategist',
+    'Brand & Visual Designer',
+    'Business Operations Analyst',
     'Data Analyst',
     'Data Scientist',
+    'Digital Marketing Specialist',
     'GenAI / LLM Engineer',
     'Machine Learning Engineer',
+    'Product Manager',
     'Software Engineer',
+    'UX / Product Designer',
   ]);
   for (const c of CAREER_CATALOG) {
     assert.ok(c.id && c.name && c.description && c.category);
     assert.ok(c.requiredSkills.length > 0);
     assert.ok(c.learningSequence.length >= c.requiredSkills.length);
   }
+  // Every new non-tech category is represented.
+  const categories = new Set(CAREER_CATALOG.map((c) => c.category));
+  assert.ok(categories.has('Marketing'));
+  assert.ok(categories.has('Business & Operations'));
+  assert.ok(categories.has('Design'));
   assert.ok(getCareerById('ai-engineer'));
+  assert.ok(getCareerById('digital-marketer'));
+  assert.ok(getCareerById('ux-product-designer'));
   assert.equal(getCareerById('nonexistent'), undefined);
 });
 
@@ -187,7 +200,7 @@ test('matched and missing skill detection is correct per career', () => {
 test('an empty profile produces low scores with next priorities still generated', () => {
   const empty = makeProfile({});
   const ranked = rankCareerFits(empty);
-  assert.ok(ranked.length === 6);
+  assert.ok(ranked.length === CAREER_CATALOG.length);
   for (const fit of ranked) {
     assert.ok(fit.score >= 0 && fit.score <= 100);
     assert.equal(fit.matchedSkills.length, 0);
@@ -304,7 +317,7 @@ test('regression: profile without any parseable skills must not crash scoring', 
     projects: [{ id: 'p', title: '', role: '', summary: '', skills: ['...'] }],
   });
   const ranked = rankCareerFits(weird);
-  assert.equal(ranked.length, 6);
+  assert.equal(ranked.length, CAREER_CATALOG.length);
   assert.ok(ranked.every((f) => f.score >= 0));
 });
 
@@ -328,4 +341,58 @@ test('regression: accepted-profile flow feeds the engine (post-resume shape)', (
     rankCareerFits(parsed).map((f) => [f.career.id, f.score]),
     rankCareerFits(hand).map((f) => [f.career.id, f.score])
   );
+});
+
+/* ------------------------- non-tech career fit ------------------------- */
+
+test('a marketer profile ranks Digital Marketing Specialist first', () => {
+  const marketer = makeProfile({
+    skills: [
+      { name: 'SEO', category: 'marketing', proficiency: 'expert', verified: true, yearsExperience: 3 },
+      { name: 'Content Marketing', category: 'marketing', proficiency: 'expert', verified: true, yearsExperience: 3 },
+      { name: 'Marketing Analytics', category: 'marketing', proficiency: 'proficient', verified: true, yearsExperience: 2 },
+      { name: 'Google Ads', category: 'marketing', proficiency: 'proficient', verified: true, yearsExperience: 2 },
+      { name: 'Copywriting', category: 'marketing', proficiency: 'proficient', verified: true, yearsExperience: 2 },
+    ],
+    projects: [
+      { id: 'p1', title: 'SEO Growth Program', role: 'Owner', summary: 'Grew organic traffic 3x', skills: ['SEO', 'Content Marketing'] },
+    ],
+  });
+  const ranked = rankCareerFits(marketer);
+  assert.equal(ranked[0].career.id, 'digital-marketer');
+  assert.ok(ranked[0].score > ranked.find((f) => f.career.id === 'ai-engineer')!.score);
+});
+
+test('a UX designer profile ranks UX / Product Designer first', () => {
+  const designer = makeProfile({
+    skills: [
+      { name: 'Figma', category: 'design', proficiency: 'expert', verified: true, yearsExperience: 3 },
+      { name: 'Wireframing', category: 'design', proficiency: 'expert', verified: true, yearsExperience: 3 },
+      { name: 'Prototyping', category: 'design', proficiency: 'proficient', verified: true, yearsExperience: 2 },
+      { name: 'UX Research', category: 'design', proficiency: 'proficient', verified: true, yearsExperience: 2 },
+      { name: 'Visual Design', category: 'design', proficiency: 'proficient', verified: true, yearsExperience: 2 },
+    ],
+    projects: [
+      { id: 'p1', title: 'Banking App Redesign', role: 'Lead Designer', summary: 'Case study with usability tests', skills: ['Figma', 'UX Research', 'Prototyping'] },
+    ],
+  });
+  const ranked = rankCareerFits(designer);
+  assert.equal(ranked[0].career.id, 'ux-product-designer');
+});
+
+test('a PM profile ranks Product Manager first', () => {
+  const pm = makeProfile({
+    skills: [
+      { name: 'Product Management', category: 'business', proficiency: 'expert', verified: true, yearsExperience: 3 },
+      { name: 'Business Analysis', category: 'business', proficiency: 'expert', verified: true, yearsExperience: 3 },
+      { name: 'Data Analysis', category: 'tools', proficiency: 'proficient', verified: true, yearsExperience: 2 },
+      { name: 'A/B Testing', category: 'tools', proficiency: 'proficient', verified: true, yearsExperience: 2 },
+      { name: 'Agile', category: 'tools', proficiency: 'proficient', verified: true, yearsExperience: 3 },
+    ],
+    projects: [
+      { id: 'p1', title: 'Checkout Revamp PRD', role: 'PM', summary: 'Shipped with +12% conversion', skills: ['Product Management', 'Experimentation'] },
+    ],
+  });
+  const ranked = rankCareerFits(pm);
+  assert.equal(ranked[0].career.id, 'product-manager');
 });

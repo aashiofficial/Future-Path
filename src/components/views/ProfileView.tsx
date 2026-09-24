@@ -469,6 +469,9 @@ export const ProfileView: React.FC = () => {
                   <option value="ai_ml">AI / ML</option>
                   <option value="database">Database</option>
                   <option value="devops">DevOps</option>
+                  <option value="marketing">Marketing</option>
+                  <option value="business">Business</option>
+                  <option value="design">Design</option>
                   <option value="tools">Tools</option>
                 </select>
 

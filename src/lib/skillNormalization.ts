@@ -19,6 +19,15 @@ export type CanonicalSkill =
   | 'statistics' | 'experimentation'
   | 'system-design' | 'microservices' | 'streaming-data'
   | 'security' | 'auth'
+  // --- Marketing ---
+  | 'seo' | 'sem' | 'content-marketing' | 'social-media-marketing' | 'email-marketing'
+  | 'copywriting' | 'brand-strategy' | 'marketing-analytics' | 'crm' | 'market-research'
+  // --- Business / Operations ---
+  | 'product-management' | 'project-management' | 'business-analysis' | 'financial-modeling'
+  | 'sales' | 'negotiation' | 'customer-success' | 'operations' | 'supply-chain' | 'hr'
+  // --- Design ---
+  | 'figma' | 'ux-research' | 'wireframing' | 'prototyping' | 'visual-design' | 'design-systems'
+  | 'motion-graphics' | 'video-editing' | 'adobe-cc'
   | 'other';
 
 export interface SkillAliasEntry {
@@ -101,6 +110,38 @@ export const SKILL_ALIASES: SkillAliasEntry[] = [
   { canonical: 'streaming-data', display: 'Event Streaming', aliases: ['kafka', 'event streaming', 'stream processing', 'rabbitmq'] },
   { canonical: 'security', display: 'Security', aliases: ['security', 'cybersecurity', 'appsec', 'infosec', 'owasp', 'penetration testing', 'vulnerability analysis'] },
   { canonical: 'auth', display: 'Authentication', aliases: ['authentication', 'authorization', 'oauth', 'oauth2', 'jwt', 'rbac', 'sso', 'saml', 'oidc'] },
+  // --- Marketing ---
+  { canonical: 'seo', display: 'SEO', aliases: ['seo', 'search engine optimization', 'on-page seo', 'off-page seo', 'link building', 'keyword research', 'ahrefs', 'semrush', 'google search console'] },
+  { canonical: 'sem', display: 'Paid Ads (SEM)', aliases: ['sem', 'search engine marketing', 'ppc', 'google ads', 'adwords', 'paid media', 'paid search', 'paid social', 'meta ads', 'facebook ads', 'display ads'] },
+  { canonical: 'content-marketing', display: 'Content Marketing', aliases: ['content marketing', 'content strategy', 'content creation', 'blogging', 'editorial', 'content calendar'] },
+  { canonical: 'social-media-marketing', display: 'Social Media Marketing', aliases: ['social media marketing', 'social media', 'smm', 'community management', 'instagram marketing', 'tiktok marketing', 'linkedin marketing', 'influencer marketing'] },
+  { canonical: 'email-marketing', display: 'Email Marketing', aliases: ['email marketing', 'mailchimp', 'klaviyo', 'sendgrid', 'newsletter', 'drip campaigns', 'email automation'] },
+  { canonical: 'copywriting', display: 'Copywriting', aliases: ['copywriting', 'copywriting', 'ad copy', 'sales copy', 'landing page copy', 'brand voice', 'storytelling'] },
+  { canonical: 'brand-strategy', display: 'Brand Strategy', aliases: ['brand strategy', 'branding', 'brand management', 'positioning', 'brand identity', 'rebranding'] },
+  { canonical: 'marketing-analytics', display: 'Marketing Analytics', aliases: ['marketing analytics', 'ga4', 'google analytics', 'web analytics', 'conversion rate optimization', 'cro', 'funnel analytics', 'attribution', 'marketing roi', 'kpi tracking', 'hubspot analytics'] },
+  { canonical: 'crm', display: 'CRM & Marketing Tools', aliases: ['crm', 'hubspot', 'salesforce', 'customer relationship management', 'zoho', 'pipedrive', 'marketo', 'lead generation', 'marketing automation'] },
+  { canonical: 'market-research', display: 'Market Research', aliases: ['market research', 'competitor analysis', 'competitive analysis', 'market sizing', 'customer research', 'survey design', 'focus groups'] },
+  // --- Business / Operations ---
+  { canonical: 'product-management', display: 'Product Management', aliases: ['product management', 'product strategy', 'roadmapping', 'product roadmap', 'product discovery', 'prd', 'product requirements', 'jira product'] },
+  { canonical: 'project-management', display: 'Project Management', aliases: ['project management', 'pmp', 'asana', 'trello', 'notion project', 'gantt', 'waterfall', 'program management', 'stakeholder management'] },
+  { canonical: 'business-analysis', display: 'Business Analysis', aliases: ['business analysis', 'business analytics', 'requirements gathering', 'process mapping', 'swot', 'business case', 'kpi reporting'] },
+  { canonical: 'financial-modeling', display: 'Financial Modeling', aliases: ['financial modeling', 'financial analysis', 'forecasting', 'budgeting', 'p&l', 'valuation', 'dcf', 'accounting', 'quickbooks'] },
+  { canonical: 'sales', display: 'Sales', aliases: ['sales', 'b2b sales', 'b2c sales', 'inside sales', 'outside sales', 'sales pipeline', 'cold outreach', 'closing', 'quota', 'upselling'] },
+  { canonical: 'negotiation', display: 'Negotiation', aliases: ['negotiation', 'contract negotiation', 'vendor management', 'partnerships', 'business development'] },
+  { canonical: 'customer-success', display: 'Customer Success', aliases: ['customer success', 'account management', 'client relations', 'customer support', 'customer retention', 'churn reduction', 'zendesk', 'intercom'] },
+  { canonical: 'operations', display: 'Operations', aliases: ['operations', 'business operations', 'bizops', 'process improvement', 'lean', 'six sigma', 'sop', 'vendor coordination'] },
+  { canonical: 'supply-chain', display: 'Supply Chain', aliases: ['supply chain', 'logistics', 'inventory management', 'procurement', 'fulfillment', 'warehouse management'] },
+  { canonical: 'hr', display: 'HR & People Ops', aliases: ['hr', 'human resources', 'people operations', 'recruiting', 'talent acquisition', 'onboarding', 'performance management', 'employee engagement'] },
+  // --- Design ---
+  { canonical: 'figma', display: 'Figma', aliases: ['figma', 'sketch app', 'adobe xd', 'invision'] },
+  { canonical: 'ux-research', display: 'UX Research', aliases: ['ux research', 'user research', 'usability testing', 'user interviews', 'user testing', 'persona development', 'journey mapping', 'customer journeys'] },
+  { canonical: 'wireframing', display: 'Wireframing', aliases: ['wireframing', 'wireframes', 'lo-fi design', 'low fidelity', 'information architecture', 'user flows'] },
+  { canonical: 'prototyping', display: 'Prototyping', aliases: ['prototyping', 'interactive prototypes', 'high fidelity', 'clickable prototypes', 'framer', 'proto pie'] },
+  { canonical: 'visual-design', display: 'Visual Design', aliases: ['visual design', 'graphic design', 'typography', 'color theory', 'layout design', 'illustration', 'icon design', 'photoshop', 'illustrator', 'canva'] },
+  { canonical: 'design-systems', display: 'Design Systems', aliases: ['design systems', 'component libraries', 'style guides', 'design tokens', 'accessibility design', 'wcag'] },
+  { canonical: 'motion-graphics', display: 'Motion Graphics', aliases: ['motion graphics', 'after effects', 'animation', 'motion design', 'lottie'] },
+  { canonical: 'video-editing', display: 'Video Editing', aliases: ['video editing', 'premiere pro', 'final cut', 'davinci resolve', 'video production', 'capcut'] },
+  { canonical: 'adobe-cc', display: 'Adobe Creative Cloud', aliases: ['adobe cc', 'adobe creative cloud', 'creative suite', 'adobe creative suite', 'indesign', 'lightroom', 'acrobat'] },
 ];
 
 /** Lowercase alias -> canonical id. Built once at module load. */
