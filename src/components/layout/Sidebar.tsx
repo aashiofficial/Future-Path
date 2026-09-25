@@ -13,10 +13,12 @@ import {
 import { useApp, NavigationTab } from '../../context/AppContext';
 
 export const Sidebar: React.FC = () => {
-  const { activeTab, setActiveTab, jobs, applications, setIsSettingsOpen, profile } = useApp();
+  const { activeTab, setActiveTab, jobs, applications, setIsSettingsOpen, profile, careerFits } = useApp();
 
   const applyNowJobsCount = jobs.filter(j => j.atsMatch.category === 'APPLY_NOW').length;
   const activeAppsCount = applications.filter(a => a.stage === 'APPLIED' || a.stage === 'INTERVIEWING').length;
+  const topFit = careerFits[0];
+  const matchAvg = topFit ? topFit.score : profile.profileCompleteness;
 
   const activeBadgeFor = (id: NavigationTab): string | undefined => {
     if (id === 'jobs')    return applyNowJobsCount > 0 ? `${applyNowJobsCount}` : undefined;
@@ -116,14 +118,17 @@ export const Sidebar: React.FC = () => {
               <span>Copilot Engine v2.4</span>
             </div>
             <p className="text-[11px] text-grey leading-relaxed mb-2.5">
-              Target role: <span className="text-ivory font-medium">AI Application Engineer</span>
+              Target role:{' '}
+              <span className="text-ivory font-medium">
+                {topFit ? topFit.career.name : 'Complete your profile'}
+              </span>
             </p>
             <div className="flex items-center justify-between text-[11px] font-mono text-grey pt-2 border-t border-ink-500/70">
               <span className="text-lime-400 flex items-center gap-1.5 font-medium">
                 <span className="w-1.5 h-1.5 rounded-full bg-lime-400 animate-pulse-lime" />
                 Active Analysis
               </span>
-              <span>88% Match Avg</span>
+              <span>{matchAvg}% Match</span>
             </div>
           </div>
         </div>

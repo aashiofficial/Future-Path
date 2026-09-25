@@ -31,6 +31,7 @@ export const JobsView: React.FC = () => {
     searchQuery,
     setSearchQuery,
     addJobToApplications,
+    profile,
   } = useApp();
 
   const [workplaceFilter, setWorkplaceFilter] = useState<'ALL' | 'Remote' | 'Hybrid' | 'Onsite'>('ALL');
@@ -68,7 +69,7 @@ export const JobsView: React.FC = () => {
   return (
     <div className="space-y-6 animate-in fade-in duration-200">
       <AnalysisHistoryStrip />
-    <div className="space-y-6 animate-in fade-in duration-200">
+
       {/* View Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-ink-500/70 pb-6">
         <div>
@@ -77,7 +78,7 @@ export const JobsView: React.FC = () => {
               Live Feed & Intelligence
             </span>
             <span className="text-xs text-grey font-mono">
-              Resume Pair: Alex_Chen_Resume_2026.pdf
+              Resume Pair: {profile.resumeFileName ?? 'No resume uploaded yet'}
             </span>
           </div>
           <h2 className="text-2xl font-bold tracking-tight text-ivory">
