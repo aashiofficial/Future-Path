@@ -129,6 +129,10 @@ async def create_profile(
         raise HTTPException(status_code=409, detail="Profile already exists. Use PUT to update.")
 
     row = profile.model_dump()
+    # Don't send an unset roadmap_progress: older profiles tables may not have
+    # the column yet (PGRST204) and Postgres' DEFAULT '{}' covers it anyway.
+    if row.get("roadmap_progress") is None:
+        row.pop("roadmap_progress", None)
     row["user_id"] = user_id
 
     result = sb.table("profiles").insert(row).execute()

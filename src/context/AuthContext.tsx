@@ -222,7 +222,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           // column is TIMESTAMPTZ. The DB relies on its own updated_at.
           last_parsed_notes: profile.lastParsedNotes ?? null,
           profile_completeness: profile.profileCompleteness ?? 0,
-          roadmap_progress: profile.roadmapProgress ?? {},
+          // Omitted (undefined) until the user interacts with the roadmap, so
+          // saves don't fail against tables that predate the roadmap_progress
+          // column. JSON.stringify drops undefined keys.
+          roadmap_progress: profile.roadmapProgress,
         };
 
         const existing = cloudProfile ?? (await fetchProfile());
