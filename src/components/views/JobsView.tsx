@@ -6,6 +6,7 @@ import {
   CheckCircle2,
   AlertTriangle,
   Bookmark,
+  History,
   Sparkles,
   ArrowRight,
   ExternalLink,
@@ -65,6 +66,8 @@ export const JobsView: React.FC = () => {
   const watchlistCount = jobs.filter((j) => j.atsMatch.category === 'WATCHLIST').length;
 
   return (
+    <div className="space-y-6 animate-in fade-in duration-200">
+      <AnalysisHistoryStrip />
     <div className="space-y-6 animate-in fade-in duration-200">
       {/* View Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-ink-500/70 pb-6">
@@ -279,6 +282,55 @@ export const JobsView: React.FC = () => {
 
       {/* Slide-Over Drawer Component */}
       <JobDetailDrawer />
+    </div>
+  );
+};
+
+/** Cloud-synced history of pasted-JD analyses — click to reopen instantly. */
+const AnalysisHistoryStrip: React.FC = () => {
+  const { savedAnalyses, loadSavedAnalysis, setActiveTab } = useApp();
+
+  if (savedAnalyses.length === 0) return null;
+
+  return (
+    <div className="rounded-xl border border-ink-500/70 bg-ink-800/40 p-3">
+      <div className="flex items-center justify-between pb-2 border-b border-ink-500/60">
+        <div className="flex items-center gap-1.5 text-xs font-semibold text-ivory">
+          <History size={13} className="text-periwinkle-300" />
+          Analysis History
+          <span className="text-[10px] font-mono text-grey">cloud-synced</span>
+        </div>
+        <button
+          onClick={() => setActiveTab('applications')}
+          className="text-[10px] font-mono text-grey hover:text-ivory transition-colors"
+        >
+          View pipeline →
+        </button>
+      </div>
+      <div className="flex gap-2 overflow-x-auto pt-2">
+        {savedAnalyses.map((a) => (
+          <button
+            key={a.id}
+            onClick={() => loadSavedAnalysis(a.id)}
+            className="shrink-0 max-w-56 text-left p-2.5 rounded-lg bg-ink-700/60 border border-ink-500/60 hover:border-lime-400/50 hover:bg-ink-700 transition-colors"
+          >
+            <p className="text-xs font-semibold text-ivory truncate">
+              {a.jobTitle || 'Untitled role'}
+              {a.company ? <span className="text-grey font-normal"> · {a.company}</span> : null}
+            </p>
+            <p className="text-[11px] font-mono text-grey mt-0.5">
+              <span className="text-lime-400">{a.matchScore}%</span> match · ATS{' '}
+              {a.atsScore}%
+              {a.analyzedAt
+                ? ` · ${new Date(a.analyzedAt).toLocaleDateString(undefined, {
+                    month: 'short',
+                    day: 'numeric',
+                  })}`
+                : ''}
+            </p>
+          </button>
+        ))}
+      </div>
     </div>
   );
 };

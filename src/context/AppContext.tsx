@@ -735,9 +735,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       const nextProfile = { ...current, roadmapProgress: progress };
       setProfile(nextProfile);
       profileRef.current = nextProfile;
+      // Cancel any pending debounced profile save so its older snapshot can't
+      // land after this one and clobber the fresh roadmap progress.
+      if (saveTimerRef.current) {
+        clearTimeout(saveTimerRef.current);
+        saveTimerRef.current = null;
+      }
       auth.saveProfileToCloud(nextProfile).catch(() => {});
-      // Keep field provenance clean: roadmap state is not resume-parsed.
-      setFieldProvenance((prevProv) => ({ ...prevProv }));
     },
     [auth?.user, auth?.saveProfileToCloud]
   );
