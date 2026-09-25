@@ -1,5 +1,6 @@
 -- FuturePath Database Schema
--- Run this in Supabase SQL Editor (Dashboard → SQL Editor → New query)
+-- Run this whole file in Supabase SQL Editor (Dashboard → SQL Editor → New query).
+-- It is idempotent: safe to run once or re-run later without errors.
 
 -- Enable UUID generation
 CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
@@ -52,13 +53,14 @@ CREATE TABLE IF NOT EXISTS profiles (
   -- Profile completeness (derived, stored for quick access)
   profile_completeness INTEGER NOT NULL DEFAULT 0,
 
-  -- Roadmap task completion map (taskId -> completed), synced from the app
-  roadmap_progress JSONB NOT NULL DEFAULT '{}',
-
   -- Timestamps
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+-- Roadmap task completion map (taskId -> completed), synced from the app.
+-- ADD COLUMN IF NOT EXISTS upgrades existing profiles tables in place.
+ALTER TABLE profiles ADD COLUMN IF NOT EXISTS roadmap_progress JSONB NOT NULL DEFAULT '{}';
 
 -- ============================================================
 -- Row Level Security (RLS)
@@ -66,25 +68,22 @@ CREATE TABLE IF NOT EXISTS profiles (
 -- ============================================================
 ALTER TABLE profiles ENABLE ROW LEVEL SECURITY;
 
--- Policy: Users can read their own profile
-CREATE POLICY "Users can read own profile"
-  ON profiles FOR SELECT
-  USING (auth.uid() = user_id);
-
--- Policy: Users can insert their own profile
-CREATE POLICY "Users can insert own profile"
-  ON profiles FOR INSERT
-  WITH CHECK (auth.uid() = user_id);
-
--- Policy: Users can update their own profile
-CREATE POLICY "Users can update own profile"
-  ON profiles FOR UPDATE
-  USING (auth.uid() = user_id);
-
--- Policy: Users can delete their own profile
-CREATE POLICY "Users can delete own profile"
-  ON profiles FOR DELETE
-  USING (auth.uid() = user_id);
+-- Policies are created only when missing, so re-running is safe.
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE tablename = 'profiles' AND policyname = 'Users can read own profile') THEN
+    CREATE POLICY "Users can read own profile" ON profiles FOR SELECT USING (auth.uid() = user_id);
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE tablename = 'profiles' AND policyname = 'Users can insert own profile') THEN
+    CREATE POLICY "Users can insert own profile" ON profiles FOR INSERT WITH CHECK (auth.uid() = user_id);
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE tablename = 'profiles' AND policyname = 'Users can update own profile') THEN
+    CREATE POLICY "Users can update own profile" ON profiles FOR UPDATE USING (auth.uid() = user_id);
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE tablename = 'profiles' AND policyname = 'Users can delete own profile') THEN
+    CREATE POLICY "Users can delete own profile" ON profiles FOR DELETE USING (auth.uid() = user_id);
+  END IF;
+END $$;
 
 -- ============================================================
 -- Auto-update updated_at timestamp
@@ -97,6 +96,7 @@ BEGIN
 END;
 $$ language 'plpgsql';
 
+DROP TRIGGER IF EXISTS update_profiles_updated_at ON profiles;
 CREATE TRIGGER update_profiles_updated_at
   BEFORE UPDATE ON profiles
   FOR EACH ROW
@@ -137,17 +137,25 @@ CREATE TABLE IF NOT EXISTS applications (
 
 ALTER TABLE applications ENABLE ROW LEVEL SECURITY;
 
-CREATE POLICY "Users can read own applications" ON applications
-  FOR SELECT USING (auth.uid() = user_id);
-CREATE POLICY "Users can insert own applications" ON applications
-  FOR INSERT WITH CHECK (auth.uid() = user_id);
-CREATE POLICY "Users can update own applications" ON applications
-  FOR UPDATE USING (auth.uid() = user_id);
-CREATE POLICY "Users can delete own applications" ON applications
-  FOR DELETE USING (auth.uid() = user_id);
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE tablename = 'applications' AND policyname = 'Users can read own applications') THEN
+    CREATE POLICY "Users can read own applications" ON applications FOR SELECT USING (auth.uid() = user_id);
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE tablename = 'applications' AND policyname = 'Users can insert own applications') THEN
+    CREATE POLICY "Users can insert own applications" ON applications FOR INSERT WITH CHECK (auth.uid() = user_id);
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE tablename = 'applications' AND policyname = 'Users can update own applications') THEN
+    CREATE POLICY "Users can update own applications" ON applications FOR UPDATE USING (auth.uid() = user_id);
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE tablename = 'applications' AND policyname = 'Users can delete own applications') THEN
+    CREATE POLICY "Users can delete own applications" ON applications FOR DELETE USING (auth.uid() = user_id);
+  END IF;
+END $$;
 
 CREATE INDEX IF NOT EXISTS idx_applications_user_id ON applications(user_id);
 
+DROP TRIGGER IF EXISTS update_applications_updated_at ON applications;
 CREATE TRIGGER update_applications_updated_at
   BEFORE UPDATE ON applications
   FOR EACH ROW
@@ -173,17 +181,25 @@ CREATE TABLE IF NOT EXISTS job_analyses (
 
 ALTER TABLE job_analyses ENABLE ROW LEVEL SECURITY;
 
-CREATE POLICY "Users can read own job analyses" ON job_analyses
-  FOR SELECT USING (auth.uid() = user_id);
-CREATE POLICY "Users can insert own job analyses" ON job_analyses
-  FOR INSERT WITH CHECK (auth.uid() = user_id);
-CREATE POLICY "Users can update own job analyses" ON job_analyses
-  FOR UPDATE USING (auth.uid() = user_id);
-CREATE POLICY "Users can delete own job analyses" ON job_analyses
-  FOR DELETE USING (auth.uid() = user_id);
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE tablename = 'job_analyses' AND policyname = 'Users can read own job analyses') THEN
+    CREATE POLICY "Users can read own job analyses" ON job_analyses FOR SELECT USING (auth.uid() = user_id);
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE tablename = 'job_analyses' AND policyname = 'Users can insert own job analyses') THEN
+    CREATE POLICY "Users can insert own job analyses" ON job_analyses FOR INSERT WITH CHECK (auth.uid() = user_id);
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE tablename = 'job_analyses' AND policyname = 'Users can update own job analyses') THEN
+    CREATE POLICY "Users can update own job analyses" ON job_analyses FOR UPDATE USING (auth.uid() = user_id);
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE tablename = 'job_analyses' AND policyname = 'Users can delete own job analyses') THEN
+    CREATE POLICY "Users can delete own job analyses" ON job_analyses FOR DELETE USING (auth.uid() = user_id);
+  END IF;
+END $$;
 
 CREATE INDEX IF NOT EXISTS idx_job_analyses_user_id ON job_analyses(user_id);
 
+DROP TRIGGER IF EXISTS update_job_analyses_updated_at ON job_analyses;
 CREATE TRIGGER update_job_analyses_updated_at
   BEFORE UPDATE ON job_analyses
   FOR EACH ROW
