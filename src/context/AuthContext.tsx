@@ -111,6 +111,7 @@ function rowToCandidate(row: ProfileRow): CandidateProfile {
     resumeUploadedAt: row.resume_uploaded_at ?? undefined,
     lastParsedNotes: row.last_parsed_notes ?? undefined,
     profileCompleteness: row.profile_completeness ?? 0,
+    roadmapProgress: (row.roadmap_progress as Record<string, boolean> | undefined) ?? undefined,
   };
 }
 
@@ -221,6 +222,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           // column is TIMESTAMPTZ. The DB relies on its own updated_at.
           last_parsed_notes: profile.lastParsedNotes ?? null,
           profile_completeness: profile.profileCompleteness ?? 0,
+          roadmap_progress: profile.roadmapProgress ?? {},
         };
 
         const existing = cloudProfile ?? (await fetchProfile());

@@ -28,6 +28,7 @@ export const DashboardView: React.FC = () => {
     setActiveJobId,
     setActiveTab,
     applications,
+    careerFits,
   } = useApp();
 
   const applyNowJobs = jobs.filter(j => j.atsMatch.category === 'APPLY_NOW');
@@ -37,6 +38,8 @@ export const DashboardView: React.FC = () => {
     ? Math.round(jobs.reduce((sum, j) => sum + j.atsMatch.atsEstimate, 0) / jobs.length)
     : 0;
   const topJob = [...jobs].sort((a, b) => b.atsMatch.score - a.atsMatch.score)[0];
+  const topFit = careerFits[0];
+  const readiness = topFit ? topFit.score : profile.profileCompleteness;
 
   return (
     <div className="space-y-8 animate-in fade-in duration-200">
@@ -56,7 +59,15 @@ export const DashboardView: React.FC = () => {
               Welcome back, {profile.fullName.split(' ')[0]}.
             </h2>
             <p className="text-sm text-grey max-w-2xl leading-relaxed">
-              You are targeting <span className="text-ivory font-medium">AI Application Engineer</span> and <span className="text-ivory font-medium">Full-Stack Product roles</span>. Your estimated candidate match readiness is at <strong className="text-lime-400 font-mono">88%</strong> across high-tier startups.
+              Your strongest-fit path is{' '}
+              <span className="text-ivory font-medium">
+                {topFit ? topFit.career.name : 'exploring your options'}
+              </span>
+              {topFit && profile.targetRoles.length > 0
+                ? ` (also targeting ${profile.targetRoles.slice(0, 2).join(', ')})`
+                : ''}
+              . Your estimated candidate match readiness is at{' '}
+              <strong className="text-lime-400 font-mono">{readiness}%</strong>, computed live from your demonstrated skills by the career-fit engine.
             </p>
           </div>
 

@@ -159,6 +159,7 @@ export interface ProfileRow {
   resume_uploaded_at: string | null;
   last_parsed_notes: string[] | null;
   profile_completeness: number;
+  roadmap_progress: Record<string, boolean> | null;
   created_at: string;
   updated_at: string;
 }

@@ -96,6 +96,7 @@ class ProfileUpdate(BaseModel):
     resume_uploaded_at: Optional[str] = None
     last_parsed_notes: Optional[list[str]] = None
     profile_completeness: Optional[int] = None
+    roadmap_progress: Optional[dict[str, bool]] = None
 
 
 # ------------------------------------------------------------------

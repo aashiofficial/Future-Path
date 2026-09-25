@@ -61,6 +61,9 @@ export interface CandidateProfile {
 
   /** Notes from the last resume parse operation. */
   lastParsedNotes?: string[];
+
+  /** Roadmap task completion map (taskId -> completed), synced to the cloud. */
+  roadmapProgress?: Record<string, boolean>;
 }
 
 /* ------------------------- Field provenance ------------------------- */

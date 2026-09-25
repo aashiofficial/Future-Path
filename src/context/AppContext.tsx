@@ -11,7 +11,14 @@ import { JobListing, JobCategory, RawJobListing } from '../types/job';
 import { ApplicationItem, ApplicationStage, OutcomeFeedback } from '../types/application';
 import { computeMatch } from '../lib/matchEngine';
 import { useAuth, AuthContext, createBlankProfile } from './AuthContext';
-import { fetchApplications, syncApplications, type ApplicationRow } from '../lib/apiClient';
+import {
+  fetchApplications,
+  syncApplications,
+  fetchAnalyses,
+  syncAnalyses,
+  type ApplicationRow,
+  type SavedAnalysisRow,
+} from '../lib/apiClient';
 
 import { mockProfile } from '../mock/profileData';
 import { mockCareerPaths } from '../mock/careerData';
@@ -48,6 +55,7 @@ import {
 import type { ApplicationCopilotState, ApplicationArtifact, ResumeVersionKind, PreparedApplicationRecord } from '../types/applicationCopilot';
 import { analyzeProjectGaps, type ProjectGapAnalysis } from '../lib/projectGapAnalysis.ts';
 import { buildOutcomeReport, type OutcomeReport } from '../lib/applicationAnalytics.ts';
+import { applyRoadmapProgress } from '../lib/roadmapProgress.ts';
 
 export type NavigationTab = 'dashboard' | 'career' | 'careerDetail' | 'roadmap' | 'jobs' | 'jobAnalysis' | 'tailorResume' | 'prepareApplication' | 'applications' | 'profile';
 
@@ -74,6 +82,19 @@ export interface PreparedApplication {
   projectGaps: ProjectGapAnalysis;
   /** Which resume version the copilot materials were built from. */
   resumeVersion: ResumeVersionKind;
+}
+
+/** A previously analyzed job, stored so past work survives sign-out. */
+export interface SavedAnalysis {
+  id: string;
+  jobId: string;
+  jobTitle: string;
+  company: string;
+  matchScore: number;
+  atsScore: number;
+  analyzedAt: string;
+  /** Full deterministic result + AI insight (cloud-synced, JSONB). */
+  result?: JobAnalysisResult & { aiInsight?: JobAIInsight | null };
 }
 
 export interface UserSettings {
@@ -136,6 +157,10 @@ interface AppContextType {
   /** Backend AI provider availability snapshot (informational). */
   aiHealth: { configured: boolean; provider: string; model: string | null; reason: string | null } | null;
   clearJobAnalysis: () => void;
+  /** Previously analyzed jobs (cloud-synced; newest first). */
+  savedAnalyses: SavedAnalysis[];
+  /** Re-open a saved analysis in the job-analysis view. */
+  loadSavedAnalysis: (analysisId: string) => void;
   /** Application-preparation snapshot for the next phase. */
   preparedApplication: PreparedApplication | null;
   prepareApplication: () => void;
@@ -307,6 +332,49 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const [jobAnalysis, setJobAnalysis] = useState<JobAnalysisResult | null>(null);
   const [preparedApplication, setPreparedApplication] = useState<PreparedApplication | null>(null);
+  // Previously analyzed jobs — hydrated from the cloud, pruned like applications.
+  const [savedAnalyses, setSavedAnalyses] = useState<SavedAnalysis[]>([]);
+  const analysesLoadedRef = useRef(false);
+  const analysesSaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const analysesRef = useRef<SavedAnalysis[]>([]);
+  useEffect(() => {
+    analysesRef.current = savedAnalyses;
+  }, [savedAnalyses]);
+  /** Latest deterministic result, kept for folding the AI insight in afterwards. */
+  const analyzeResultRef = useRef<{ jobId: string; result: JobAnalysisResult } | null>(null);
+
+  /** Debounced full-list sync after any analyses mutation. */
+  const scheduleAnalysesSave = useCallback((next: SavedAnalysis[]) => {
+    if (!auth?.user) return;
+    if (analysesSaveTimerRef.current) clearTimeout(analysesSaveTimerRef.current);
+    analysesSaveTimerRef.current = setTimeout(() => {
+      syncAnalyses(next as unknown as SavedAnalysisRow[]).catch(() => {});
+    }, 1200);
+  }, [auth?.user]);
+
+  // Hydrate saved analyses once after sign-in; cloud wins.
+  useEffect(() => {
+    if (!auth?.user || analysesLoadedRef.current) return;
+    analysesLoadedRef.current = true;
+    fetchAnalyses()
+      .then((rows) => {
+        const hydrated: SavedAnalysis[] = rows.map((r) => ({
+          id: r.id,
+          jobId: r.jobId,
+          jobTitle: r.jobTitle,
+          company: r.company,
+          matchScore: r.matchScore,
+          atsScore: r.atsScore,
+          analyzedAt: (r.result as { analyzedAt?: string } | null)?.analyzedAt ?? '',
+          result: (r.result as SavedAnalysis['result'] | null) ?? undefined,
+        }));
+        hydrated.sort((a, b) => (b.analyzedAt || '').localeCompare(a.analyzedAt || ''));
+        setSavedAnalyses(hydrated);
+      })
+      .catch(() => {
+        // Offline / not configured: empty local list, retry never blocks UI.
+      });
+  }, [auth?.user]);
   const [jobAIInsight, setJobAIInsight] = useState<JobAIInsight | null>(null);
   const [jobAIStatus, setJobAIStatus] = useState<'idle' | 'running' | 'ran' | 'unavailable' | 'failed'>('idle');
   const [aiHealth, setAIHealth] = useState<Awaited<ReturnType<typeof fetchAIHealth>> | null>(null);
@@ -343,6 +411,25 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setJobAnalysis({ job, match, ats, plan });
     setJobAIInsight(null);
     setActiveTab('jobAnalysis');
+
+    // Persist this analysis (full result + AI insight updates land via the
+    // debounced scheduleAnalysesSave, keyed on job.id).
+    const entry: SavedAnalysis = {
+      id: job.id,
+      jobId: job.id,
+      jobTitle: job.title,
+      company: job.company,
+      matchScore: match.overallMatchScore,
+      atsScore: ats.score,
+      analyzedAt: new Date().toISOString(),
+      result: { job, match, ats, plan },
+    };
+    setSavedAnalyses((prev) => {
+      const next = [entry, ...prev.filter((a) => a.id !== entry.id)];
+      scheduleAnalysesSave(next);
+      return next;
+    });
+    analyzeResultRef.current = { jobId: job.id, result: { job, match, ats, plan } };
     showToast(`Analyzed "${job.title}"${job.company ? ` at ${job.company}` : ''} — match ${match.overallMatchScore}%, Estimated ATS ${ats.score}.`);
 
     // AI enrichment: annotates the deterministic result, never recomputes it.
@@ -354,6 +441,19 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         if (aiResult.ok && aiResult.insight) {
           setJobAIInsight(aiResult.insight);
           setJobAIStatus('ran');
+          // Fold the finished AI insight into the stored result payload.
+          const ref = analyzeResultRef.current;
+          if (ref && ref.jobId === job.id) {
+            setSavedAnalyses((prev) => {
+              const next = prev.map((a) =>
+                a.id === ref.jobId
+                  ? { ...a, result: { ...(a.result ?? {}), aiInsight: aiResult.insight } }
+                  : a
+              );
+              scheduleAnalysesSave(next);
+              return next;
+            });
+          }
         } else {
           setJobAIStatus('failed');
         }
@@ -363,6 +463,17 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     } else {
       setJobAIStatus('unavailable');
     }
+  };
+
+  /** Re-open a previously analyzed job from history. */
+  const loadSavedAnalysis = (analysisId: string) => {
+    const entry = analysesRef.current.find((a) => a.id === analysisId);
+    if (!entry?.result) return;
+    setJobAnalysis(entry.result);
+    setJobAIInsight((entry.result.aiInsight as JobAIInsight | undefined) ?? null);
+    setJobAIStatus(entry.result.aiInsight ? 'ran' : 'idle');
+    setPreparedApplication(null);
+    setActiveTab('jobAnalysis');
   };
 
   const clearJobAnalysis = () => {
@@ -598,6 +709,38 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
   const [skillGaps] = useState<SkillGapItem[]>(mockSkillGaps);
   const [milestones, setMilestones] = useState<RoadmapMilestone[]>(mockMilestones);
+  /** Roadmap task completion, hydrated from (and synced to) the cloud profile. */
+  const cloudRoadmapProgress = cloudProfile?.roadmap_progress ?? null;
+  const roadmapHydratedRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (!cloudRoadmapProgress || roadmapHydratedRef.current === cloudProfile!.updated_at) return;
+    roadmapHydratedRef.current = cloudProfile!.updated_at;
+    setMilestones((prev) => applyRoadmapProgress(prev, cloudRoadmapProgress));
+  }, [cloudRoadmapProgress, cloudProfile]);
+
+  // Push local roadmap toggles into the cloud-backed profile (debounced save
+  // is owned by AuthContext's saveProfileToCloud via updateProfile).
+  const persistRoadmapProgress = useCallback(
+    (nextMilestones: RoadmapMilestone[]) => {
+      if (!auth?.user) return;
+      const progress: Record<string, boolean> = {};
+      for (const m of nextMilestones) {
+        for (const t of m.tasks) {
+          if (t.completed) progress[t.id] = true;
+        }
+        // Milestone-level status for future re-hydration fidelity.
+        progress[`milestone:${m.id}`] = m.status === 'completed';
+      }
+      const current = profileRef.current;
+      const nextProfile = { ...current, roadmapProgress: progress };
+      setProfile(nextProfile);
+      profileRef.current = nextProfile;
+      auth.saveProfileToCloud(nextProfile).catch(() => {});
+      // Keep field provenance clean: roadmap state is not resume-parsed.
+      setFieldProvenance((prevProv) => ({ ...prevProv }));
+    },
+    [auth?.user, auth?.saveProfileToCloud]
+  );
   const [projects] = useState<RecommendedProject[]>(mockRecommendedProjects);
   const [rawJobs] = useState<RawJobListing[]>(mockJobs);
 
@@ -870,8 +1013,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const toggleMilestoneTask = (milestoneId: string, taskId: string) => {
-    setMilestones(prev =>
-      prev.map(m => {
+    setMilestones(prev => {
+      const next = prev.map(m => {
         if (m.id !== milestoneId) return m;
         const updatedTasks = m.tasks.map(t =>
           t.id === taskId ? { ...t, completed: !t.completed } : t
@@ -884,8 +1027,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           progressPercentage,
           status: progressPercentage === 100 ? 'completed' : progressPercentage > 0 ? 'in_progress' : 'upcoming'
         };
-      })
-    );
+      });
+      persistRoadmapProgress(next);
+      return next;
+    });
   };
 
   const updateApplicationStage = (appId: string, stage: ApplicationStage) => {
@@ -978,6 +1123,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         jobAIStatus,
         aiHealth,
         clearJobAnalysis,
+        savedAnalyses,
+        loadSavedAnalysis,
         preparedApplication,
         prepareApplication,
         startTailoring,

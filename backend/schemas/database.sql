@@ -52,6 +52,9 @@ CREATE TABLE IF NOT EXISTS profiles (
   -- Profile completeness (derived, stored for quick access)
   profile_completeness INTEGER NOT NULL DEFAULT 0,
 
+  -- Roadmap task completion map (taskId -> completed), synced from the app
+  roadmap_progress JSONB NOT NULL DEFAULT '{}',
+
   -- Timestamps
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()

@@ -23,6 +23,7 @@ export const TopHeader: React.FC = () => {
     setIsSettingsOpen,
     setActiveTab,
     setActiveJobId,
+    careerFits,
   } = useApp();
   const { user, doLogout } = useAuth();
 
@@ -36,6 +37,10 @@ export const TopHeader: React.FC = () => {
     .slice(0, 2)
     .map((part) => part[0]?.toUpperCase() ?? '')
     .join('') || 'U';
+
+  /** Live readiness: the top ranked Career Fit Estimate (0-100, deterministic). */
+  const topFit = careerFits[0];
+  const readiness = topFit ? topFit.score : profile.profileCompleteness;
 
   const tabLabels: Record<string, string> = {
     dashboard: 'Dashboard Overview',
@@ -81,8 +86,13 @@ export const TopHeader: React.FC = () => {
         >
           <Target size={14} className="text-lime-400" />
           <span className="text-xs text-ivory/80">
-            Readiness: <strong className="text-lime-400 font-mono">88%</strong>
+            Readiness: <strong className="text-lime-400 font-mono">{readiness}%</strong>
           </span>
+          {topFit && (
+            <span className="hidden xl:inline text-[10px] text-grey font-mono max-w-28 truncate">
+              {topFit.career.name}
+            </span>
+          )}
         </div>
 
         {/* Backend API Status */}
