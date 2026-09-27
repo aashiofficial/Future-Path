@@ -29,6 +29,7 @@ export const DashboardView: React.FC = () => {
     setActiveTab,
     applications,
     careerFits,
+    outcomeReport,
   } = useApp();
 
   const applyNowJobs = jobs.filter(j => j.atsMatch.category === 'APPLY_NOW');
@@ -40,6 +41,11 @@ export const DashboardView: React.FC = () => {
   const topJob = [...jobs].sort((a, b) => b.atsMatch.score - a.atsMatch.score)[0];
   const topFit = careerFits[0];
   const readiness = topFit ? topFit.score : profile.profileCompleteness;
+  // Deterministic copilot guidance — computed, never hard-coded.
+  const nextRoadmapTask = activeMilestone?.tasks.find((t) => !t.completed) ?? null;
+  const pipelineAction = outcomeReport.nextBestAction;
+  const latestInsights = outcomeReport.insights.slice(0, 2);
+  const topMatches = [...jobs].sort((a, b) => b.atsMatch.score - a.atsMatch.score).slice(0, 3);
 
   return (
     <div className="space-y-8 animate-in fade-in duration-200">
@@ -52,7 +58,7 @@ export const DashboardView: React.FC = () => {
                 Copilot Cycle Active
               </span>
               <span className="text-xs text-grey font-mono">
-                Resume: {profile.resumeFileName}
+                Resume: {profile.resumeFileName ?? 'none uploaded yet'}
               </span>
             </div>
             <h2 className="text-2xl md:text-3xl font-bold tracking-tight text-ivory">
@@ -118,8 +124,8 @@ export const DashboardView: React.FC = () => {
         />
         <StatCard
           label="Roadmap Progress"
-          value={`${activeMilestone.progressPercentage}%`}
-          sublabel="Phase 1: Vector Indexing & Evals"
+          value={`${activeMilestone?.progressPercentage ?? 0}%`}
+          sublabel={activeMilestone?.phase ?? 'No active milestone'}
           icon={<TrendingUp size={18} className="text-periwinkle-300" />}
           onClick={() => setActiveTab('roadmap')}
         />
@@ -140,79 +146,95 @@ export const DashboardView: React.FC = () => {
             </div>
 
             <div className="space-y-3">
-              {/* Action Item 1 */}
-              <div
-                onClick={() => {
-                  setActiveTab('jobs');
-                  setActiveJobId('job_linear_1');
-                }}
-                className="p-3.5 rounded-lg bg-ink-800 border border-ink-500/70 hover:border-ink-400 cursor-pointer transition-all flex items-start justify-between gap-4 group"
-              >
-                <div className="flex items-start gap-3">
-                  <div className="w-8 h-8 rounded-lg bg-lime-400/10 text-lime-400 flex items-center justify-center font-bold shrink-0 border border-lime-400/20 text-xs">
-                    93%
-                  </div>
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <h4 className="text-xs font-semibold text-ivory group-hover:text-lime-400 transition-colors">
-                        Apply to Linear: Frontend / Product Engineer
-                      </h4>
-                      <Badge category="APPLY_NOW" size="xs">Apply Now</Badge>
+              {/* Action: strongest live job match */}
+              {topJob && topJob.atsMatch.score > 0 && (
+                <div
+                  onClick={() => {
+                    setActiveTab('jobs');
+                    setActiveJobId(topJob.id);
+                  }}
+                  className="p-3.5 rounded-lg bg-ink-800 border border-ink-500/70 hover:border-ink-400 cursor-pointer transition-all flex items-start justify-between gap-4 group"
+                >
+                  <div className="flex items-start gap-3">
+                    <div className="w-8 h-8 rounded-lg bg-lime-400/10 text-lime-400 flex items-center justify-center font-bold shrink-0 border border-lime-400/20 text-xs">
+                      {topJob.atsMatch.score}%
                     </div>
-                    <p className="text-xs text-grey mt-1">
-                      Your CRDT project (DevSync) directly matches Linear's local-first architecture. Tailored kit ready.
-                    </p>
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <h4 className="text-xs font-semibold text-ivory group-hover:text-lime-400 transition-colors">
+                          Apply to {topJob.company}: {topJob.title}
+                        </h4>
+                        <Badge category={topJob.atsMatch.category} size="xs">
+                          {topJob.atsMatch.category === 'APPLY_NOW'
+                            ? 'Apply Now'
+                            : topJob.atsMatch.category === 'TAKE_A_CHANCE'
+                            ? 'Take a Chance'
+                            : 'Watchlist'}
+                        </Badge>
+                      </div>
+                      <p className="text-xs text-grey mt-1">
+                        {topJob.atsMatch.matchedKeywords.length} matching skills detected by the match engine. Review the tailored kit before applying.
+                      </p>
+                    </div>
                   </div>
+                  <ChevronRight size={16} className="text-grey group-hover:text-ivory shrink-0 mt-2" />
                 </div>
-                <ChevronRight size={16} className="text-grey group-hover:text-ivory shrink-0 mt-2" />
-              </div>
+              )}
 
-              {/* Action Item 2 */}
-              <div
-                onClick={() => setActiveTab('roadmap')}
-                className="p-3.5 rounded-lg bg-ink-800 border border-ink-500/70 hover:border-ink-400 cursor-pointer transition-all flex items-start justify-between gap-4 group"
-              >
-                <div className="flex items-start gap-3">
-                  <div className="w-8 h-8 rounded-lg bg-periwinkle-300/10 text-periwinkle-300 flex items-center justify-center shrink-0 border border-periwinkle-300/20">
-                    <Target size={15} />
+              {/* Action: next incomplete roadmap task */}
+              {activeMilestone && nextRoadmapTask && (
+                <div
+                  onClick={() => setActiveTab('roadmap')}
+                  className="p-3.5 rounded-lg bg-ink-800 border border-ink-500/70 hover:border-ink-400 cursor-pointer transition-all flex items-start justify-between gap-4 group"
+                >
+                  <div className="flex items-start gap-3">
+                    <div className="w-8 h-8 rounded-lg bg-periwinkle-300/10 text-periwinkle-300 flex items-center justify-center shrink-0 border border-periwinkle-300/20">
+                      <Target size={15} />
+                    </div>
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <h4 className="text-xs font-semibold text-ivory group-hover:text-periwinkle-300 transition-colors">
+                          {nextRoadmapTask.label}
+                        </h4>
+                        <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-ink-700 text-ivory/80 border border-ink-500/50">
+                          {activeMilestone.phase}
+                        </span>
+                      </div>
+                      <p className="text-xs text-grey mt-1">
+                        {activeMilestone.title} — {activeMilestone.progressPercentage}% of this phase done.
+                      </p>
+                    </div>
                   </div>
-                  <div>
-                    <div className="flex items-center gap-2">
+                  <ChevronRight size={16} className="text-grey group-hover:text-ivory shrink-0 mt-2" />
+                </div>
+              )}
+
+              {/* Action: deterministic pipeline coach */}
+              {pipelineAction && (
+                <div
+                  onClick={() => setActiveTab('applications')}
+                  className="p-3.5 rounded-lg bg-ink-800 border border-ink-500/70 hover:border-ink-400 cursor-pointer transition-all flex items-start justify-between gap-4 group"
+                >
+                  <div className="flex items-start gap-3">
+                    <div className="w-8 h-8 rounded-lg bg-periwinkle-300/10 text-periwinkle-300 flex items-center justify-center shrink-0 border border-periwinkle-300/20">
+                      <Clock size={15} />
+                    </div>
+                    <div>
                       <h4 className="text-xs font-semibold text-ivory group-hover:text-periwinkle-300 transition-colors">
-                        Complete Task 3 in Phase 1 (LLM Evals)
+                        {pipelineAction.title}
                       </h4>
-                      <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-ink-700 text-ivory/80 border border-ink-500/50">
-                        +8% Match to Anthropic
-                      </span>
+                      <p className="text-xs text-grey mt-1">{pipelineAction.detail}</p>
                     </div>
-                    <p className="text-xs text-grey mt-1">
-                      Build the automated eval test runner to close the critical skill gap for AI Solution Engineer roles.
-                    </p>
                   </div>
+                  <ChevronRight size={16} className="text-grey group-hover:text-ivory shrink-0 mt-2" />
                 </div>
-                <ChevronRight size={16} className="text-grey group-hover:text-ivory shrink-0 mt-2" />
-              </div>
+              )}
 
-              {/* Action Item 3 */}
-              <div
-                onClick={() => setActiveTab('applications')}
-                className="p-3.5 rounded-lg bg-ink-800 border border-ink-500/70 hover:border-ink-400 cursor-pointer transition-all flex items-start justify-between gap-4 group"
-              >
-                <div className="flex items-start gap-3">
-                  <div className="w-8 h-8 rounded-lg bg-periwinkle-300/10 text-periwinkle-300 flex items-center justify-center shrink-0 border border-periwinkle-300/20">
-                    <Clock size={15} />
-                  </div>
-                  <div>
-                    <h4 className="text-xs font-semibold text-ivory group-hover:text-periwinkle-300 transition-colors">
-                      Prep for Friday Technical Screen (Linear)
-                    </h4>
-                    <p className="text-xs text-grey mt-1">
-                      Review questions logged from outcome feedback on virtualized rendering and state hydration.
-                    </p>
-                  </div>
+              {!topJob && !nextRoadmapTask && !pipelineAction && (
+                <div className="p-4 rounded-lg bg-ink-800 border border-ink-500/70 text-xs text-grey">
+                  Upload a resume or analyze a job description — actions appear here as the engine learns your profile.
                 </div>
-                <ChevronRight size={16} className="text-grey group-hover:text-ivory shrink-0 mt-2" />
-              </div>
+              )}
             </div>
           </div>
 
@@ -221,7 +243,7 @@ export const DashboardView: React.FC = () => {
             <div className="flex items-center justify-between">
               <div>
                 <h3 className="text-sm font-semibold text-ivory">Top ATS Job Matches</h3>
-                <p className="text-xs text-grey mt-0.5">High compatibility with current candidate profile</p>
+                <p className="text-xs text-grey mt-0.5">Ranked live by the deterministic match engine</p>
               </div>
               <Button
                 variant="ghost"
@@ -235,7 +257,7 @@ export const DashboardView: React.FC = () => {
             </div>
 
             <div className="space-y-3">
-              {applyNowJobs.slice(0, 3).map((job) => (
+              {topMatches.map((job) => (
                 <div
                   key={job.id}
                   onClick={() => {
@@ -253,7 +275,11 @@ export const DashboardView: React.FC = () => {
                           {job.title}
                         </h4>
                         <Badge category={job.atsMatch.category} size="xs">
-                          {job.atsMatch.category === 'APPLY_NOW' ? 'Apply Now' : 'Take a Chance'}
+                          {job.atsMatch.category === 'APPLY_NOW'
+                            ? 'Apply Now'
+                            : job.atsMatch.category === 'TAKE_A_CHANCE'
+                            ? 'Take a Chance'
+                            : 'Watchlist'}
                         </Badge>
                       </div>
                       <p className="text-xs text-grey mt-1">
@@ -365,18 +391,41 @@ export const DashboardView: React.FC = () => {
               <span className="text-[10px] text-grey font-mono">Feedback Loop</span>
             </div>
 
-            <div className="p-3 rounded-lg bg-ink-800 border border-ink-500 text-xs space-y-2">
-              <div className="flex items-center justify-between text-[11px]">
-                <span className="font-semibold text-ivory/90">Modal Labs (Rejected)</span>
-                <span className="text-grey font-mono">Aug 28</span>
+            {latestInsights.length > 0 ? (
+              latestInsights.map((insight) => (
+                <div
+                  key={insight.title}
+                  className="p-3 rounded-lg bg-ink-800 border border-ink-500 text-xs space-y-2"
+                >
+                  <div className="flex items-center justify-between text-[11px]">
+                    <span className="font-semibold text-ivory/90">{insight.title}</span>
+                    <span
+                      className={`text-[10px] font-mono ${
+                        insight.kind === 'positive'
+                          ? 'text-lime-400'
+                          : insight.kind === 'warning'
+                          ? 'text-amber-400'
+                          : 'text-grey'
+                      }`}
+                    >
+                      {insight.kind}
+                    </span>
+                  </div>
+                  <p className="text-grey text-[11px] leading-snug">{insight.detail}</p>
+                  {insight.evidence.length > 0 && (
+                    <div className="text-[10px] text-grey/80 font-mono pt-1">
+                      Evidence: {insight.evidence.slice(0, 3).join(' · ')}
+                    </div>
+                  )}
+                </div>
+              ))
+            ) : (
+              <div className="p-3 rounded-lg bg-ink-800 border border-ink-500 text-xs">
+                <p className="text-grey text-[11px] leading-snug">
+                  No outcome data yet. Track applications and log interview feedback — patterns and recommendations will surface here.
+                </p>
               </div>
-              <p className="text-grey text-[11px] leading-snug">
-                "Modal prioritizes low-level Linux/Rust systems. Copilot re-calibrated priority towards Applied AI & Full-Stack roles."
-              </p>
-              <div className="text-[10px] text-lime-400 font-mono pt-1">
-                Recommendation: Focus on Anthropic & Linear pipelines
-              </div>
-            </div>
+            )}
 
             <Button
               variant="ghost"
