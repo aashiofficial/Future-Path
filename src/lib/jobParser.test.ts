@@ -78,3 +78,20 @@ Requirements:
   assert.match(job.title, /Business Operations Analyst/i);
   assert.equal(job.company, 'Stripe');
 });
+
+test('"Role — Company Inc" line splits instead of becoming the whole company', () => {
+  const jd = `Cloud Sync Test Role — FuturePath Inc
+
+We build things.
+
+Requirements:
+- 2+ years of experience with React and TypeScript
+- B.S. in Computer Science or equivalent
+
+Responsibilities:
+- Build frontend features`;
+
+  const job = parseJobDescription({ description: jd });
+  assert.match(job.title, /Cloud Sync Test Role/i);
+  assert.equal(job.company, 'FuturePath Inc');
+});

@@ -298,11 +298,34 @@ function extractTitleAndCompany(text: string, lines: string[]): { title: string;
       company = sepMatch[1].trim();
       title = title.replace(/\s[–—|-]\s*.*$/, '').trim();
     } else {
+      // Company-suffixed line near the top. If that line also carries a
+      // separator ("Role — Company Inc"), split it instead of swallowing
+      // the whole line as the company.
+      let matched = false;
       for (const line of lines.slice(0, 10)) {
         const candidate = line.replace(/^[#*\-•\s]+/, '').trim();
-        if (/\b(inc|llc|corp|ltd|gmbh|labs|technologies|systems)\b\.?$/i.test(candidate) && candidate.length <= 60) {
+        if (!/\b(inc|llc|corp|ltd|gmbh|labs|technologies|systems)\b\.?$/i.test(candidate) || candidate.length > 60) continue;
+        const split = candidate.match(/^(.{3,60}?)\s[–—|-]\s+(.+)$/);
+        if (split) {
+          company = split[2].trim();
+          if (!title) title = split[1].trim();
+        } else {
           company = candidate;
-          break;
+        }
+        matched = true;
+        break;
+      }
+      // Separator header without a company suffix ("Role — Company") where
+      // the title loop found nothing (no recognized role keyword).
+      if (!matched && !title) {
+        for (const line of lines.slice(0, 5)) {
+          const candidate = line.replace(/^[#*\-•\s]+/, '').trim();
+          const split = candidate.match(/^(.{3,60}?)\s[–—|-]\s+([A-Z][\w.&+\- ]{1,40})$/);
+          if (split) {
+            title = split[1].trim();
+            company = split[2].trim();
+            break;
+          }
         }
       }
     }
