@@ -289,9 +289,14 @@ function extractTitleAndCompany(text: string, lines: string[]): { title: string;
   if (!company) {
     // "at <Company>" in the title line, or a Company-suffixed line near the top.
     const atMatch = title.match(/\bat\s+([A-Z][\w.&+\- ]{1,40})$/);
+    // "Role — Company" / "Role - Company" / "Role | Company" header form.
+    const sepMatch = title.match(/\s[–—|-]\s*([A-Z][\w.&+\- ]{1,40})\s*$/);
     if (atMatch) {
       company = atMatch[1].trim();
       title = title.replace(/\s+at\s+.*$/, '').trim();
+    } else if (sepMatch) {
+      company = sepMatch[1].trim();
+      title = title.replace(/\s[–—|-]\s*.*$/, '').trim();
     } else {
       for (const line of lines.slice(0, 10)) {
         const candidate = line.replace(/^[#*\-•\s]+/, '').trim();
@@ -331,7 +336,7 @@ function extractEducation(text: string): { required: string; preferred: string }
   const searchIn = reqBody.length > 20 ? reqBody : text;
 
   const requiredMatch = searchIn.match(
-    /(?:bachelor'?s?,?|b\.?s\.?c?\.?|master'?s?,?|m\.?s\.?c?\.?|ph\.?d\.?|doctorate)[^\n.]{0,60}(?:degree)?\s*(?:in|from)?\s*[A-Za-z][A-Za-z\s,&-]{0,50}?/i
+    /(?:\b(?:bachelor|master|doctorate)(?:'s)?,?\b|\bb\.?s\.?c?\.?|\bm\.?s\.?c?\.?|\bph\.?d\.?)[^\n.;]{0,60}(?:degree)?\s*(?:in|from)?\s*[A-Za-z][A-Za-z\s,&-]{0,50}?/i
   );
   const required = requiredMatch
     ? requiredMatch[0].trim().replace(/\s+/g, ' ').replace(/[,;]$/, '')
@@ -341,7 +346,7 @@ function extractEducation(text: string): { required: string; preferred: string }
   let preferred = '';
   if (preferredSection) {
     const body = preferredSection.lines.join(' ');
-    const m = body.match(/(?:bachelor'?s?|b\.?s\.?|master'?s?|m\.?s\.?|ph\.?d|degree)[^.]{0,80}/i);
+    const m = body.match(/(?:\b(?:bachelor|master)(?:'s)?\b|\bb\.?s\.?|\bm\.?s\.?|\bph\.?d|\bdegree\b)[^.]{0,80}/i);
     if (m) preferred = m[0].trim().replace(/\s+/g, ' ');
   }
   return { required, preferred };

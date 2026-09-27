@@ -433,8 +433,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     showToast(`Analyzed "${job.title}"${job.company ? ` at ${job.company}` : ''} — match ${match.overallMatchScore}%, Estimated ATS ${ats.score}.`);
 
     // AI enrichment: annotates the deterministic result, never recomputes it.
-    // Runs after the deterministic analysis is already shown.
-    if (isAIEnrichmentAvailable()) {
+    // Runs after the deterministic analysis is already shown. Gated on the
+    // backend health snapshot: a configured=false provider (e.g. empty API
+    // key) would only 502, so we skip it and surface the precise reason.
+    const aiConfigured = aiHealth ? aiHealth.configured : true;
+    if (aiConfigured && isAIEnrichmentAvailable()) {
       setJobAIStatus('running');
       try {
         const aiResult = await enrichJobWithAI(input.description, job);
@@ -913,7 +916,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     });
 
     // AI enrichment runs in background — non-blocking, adds suggestions later.
-    if (isAIEnrichmentAvailable()) {
+    // Same health gate as analyzeJobDescription (skip when provider unconfigured).
+    if ((aiHealth ? aiHealth.configured : true) && isAIEnrichmentAvailable()) {
       enrichResumeWithAI({
         resumeText: result.text,
         currentProfile: profile,
