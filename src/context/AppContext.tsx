@@ -366,7 +366,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           matchScore: r.matchScore,
           atsScore: r.atsScore,
           analyzedAt: (r.result as { analyzedAt?: string } | null)?.analyzedAt ?? '',
-          result: (r.result as SavedAnalysis['result'] | null) ?? undefined,
+          result: (r.result as unknown as SavedAnalysis['result'] | null) ?? undefined,
         }));
         hydrated.sort((a, b) => (b.analyzedAt || '').localeCompare(a.analyzedAt || ''));
         setSavedAnalyses(hydrated);
@@ -442,17 +442,18 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       try {
         const aiResult = await enrichJobWithAI(input.description, job);
         if (aiResult.ok && aiResult.insight) {
-          setJobAIInsight(aiResult.insight);
+          // Capture while narrowed; property narrowing does not survive into callbacks.
+          const insight = aiResult.insight;
+          setJobAIInsight(insight);
           setJobAIStatus('ran');
           // Fold the finished AI insight into the stored result payload.
           const ref = analyzeResultRef.current;
           if (ref && ref.jobId === job.id) {
             setSavedAnalyses((prev) => {
-              const next = prev.map((a) =>
-                a.id === ref.jobId
-                  ? { ...a, result: { ...(a.result ?? {}), aiInsight: aiResult.insight } }
-                  : a
-              );
+              const next = prev.map((a) => {
+                if (a.id !== ref.jobId || !a.result) return a;
+                return { ...a, result: { ...a.result, aiInsight: insight } };
+              });
               scheduleAnalysesSave(next);
               return next;
             });
@@ -1029,11 +1030,16 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         );
         const completedCount = updatedTasks.filter(t => t.completed).length;
         const progressPercentage = Math.round((completedCount / updatedTasks.length) * 100);
+        const status = progressPercentage === 100
+          ? ('completed' as const)
+          : progressPercentage > 0
+            ? ('in_progress' as const)
+            : ('upcoming' as const);
         return {
           ...m,
           tasks: updatedTasks,
           progressPercentage,
-          status: progressPercentage === 100 ? 'completed' : progressPercentage > 0 ? 'in_progress' : 'upcoming'
+          status
         };
       });
       persistRoadmapProgress(next);

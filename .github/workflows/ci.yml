@@ -22,7 +22,9 @@ jobs:
         run: npm ci
 
       - name: Typecheck
-        run: npx tsc --noEmit
+        # -p is required: the root tsconfig has files:[] and only references,
+        # so a bare tsc --noEmit checks nothing.
+        run: npx tsc -p tsconfig.app.json --noEmit
 
       - name: Unit tests
         run: npm test
