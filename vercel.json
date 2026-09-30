@@ -1,8 +1,15 @@
 {
-  "rewrites": [
-    {
-      "source": "/api/(.*)",
-      "destination": "https://futurepath-api.onrender.com/api/$1"
+  "services": {
+    "web": {
+      "root": "."
+    },
+    "api": {
+      "root": "backend",
+      "entrypoint": "main:app"
     }
+  },
+  "rewrites": [
+    { "source": "/api/(.*)", "destination": { "service": "api" } },
+    { "source": "/(.*)", "destination": { "service": "web" } }
   ]
 }
